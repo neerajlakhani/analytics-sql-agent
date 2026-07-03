@@ -1,0 +1,28 @@
+[project]
+name = "analytics-sql-agent"
+version = "0.1.0"
+description = "An agentic text-to-SQL analytics assistant grounded in dbt metadata, running on free/local tooling (Groq + DuckDB + dbt)."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "duckdb>=1.0.0",
+    "dbt-duckdb>=1.8.0",
+    "groq>=0.9.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "Faker>=25.0.0",
+]
+
+[project.scripts]
+analytics-agent = "agent.cli:main"
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["agent*"]
