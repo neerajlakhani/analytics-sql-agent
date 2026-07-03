@@ -1,6 +1,8 @@
 """Chat loop entrypoint: `python -m agent.cli`"""
 import sys
 
+import groq
+
 from agent import config
 from agent.agent_loop import build_system_prompt, run_agent_turn
 from agent.llm_client import get_client
@@ -45,9 +47,21 @@ def main():
             print(schema_text)
             continue
 
-        result = run_agent_turn(
-            question, history, client, tools, max_retries=config.MAX_RETRIES
-        )
+        try:
+            result = run_agent_turn(
+                question, history, client, tools, max_retries=config.MAX_RETRIES
+            )
+        except groq.RateLimitError:
+            print(
+                f"{DIM}[Groq free-tier rate limit reached — wait a bit and try again, "
+                f"or see https://console.groq.com/settings/billing]{RESET}\n"
+            )
+            history.pop()  # drop the unanswered question so the next turn starts clean
+            continue
+        except groq.APIError as e:
+            print(f"{DIM}[LLM request failed: {e}]{RESET}\n")
+            history.pop()
+            continue
 
         for query in result.sql_used:
             print(f"{DIM}[sql] {query}{RESET}")
