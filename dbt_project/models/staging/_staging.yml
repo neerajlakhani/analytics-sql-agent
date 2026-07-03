@@ -1,0 +1,85 @@
+version: 2
+
+seeds:
+  - name: customers
+  - name: products
+  - name: orders
+  - name: order_items
+
+models:
+  - name: stg_customers
+    description: One row per customer, cleaned and type-cast from the raw seed.
+    columns:
+      - name: customer_id
+        description: Primary key of the customer.
+        tests: [not_null, unique]
+      - name: email
+        description: Customer email address, lowercased.
+        tests: [not_null, unique]
+      - name: country
+        description: Customer's country of residence.
+      - name: signup_date
+        description: Date the customer created their account.
+        tests: [not_null]
+      - name: plan_tier
+        description: Subscription tier the customer is on (free, starter, pro, enterprise).
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['free', 'starter', 'pro', 'enterprise']
+
+  - name: stg_products
+    description: One row per product in the catalog, cleaned and type-cast from the raw seed.
+    columns:
+      - name: product_id
+        description: Primary key of the product.
+        tests: [not_null, unique]
+      - name: unit_price
+        description: List price of the product, in USD.
+        tests: [not_null]
+      - name: is_active
+        description: Whether the product is currently sellable.
+
+  - name: stg_orders
+    description: One row per order header, cleaned and type-cast from the raw seed.
+    columns:
+      - name: order_id
+        description: Primary key of the order.
+        tests: [not_null, unique]
+      - name: customer_id
+        description: Foreign key to stg_customers.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_customers')
+                field: customer_id
+      - name: status
+        description: Order lifecycle status.
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['completed', 'refunded', 'cancelled']
+
+  - name: stg_order_items
+    description: One row per order line item, cleaned and type-cast from the raw seed.
+    columns:
+      - name: order_item_id
+        description: Primary key of the order line item.
+        tests: [not_null, unique]
+      - name: order_id
+        description: Foreign key to stg_orders.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_orders')
+                field: order_id
+      - name: product_id
+        description: Foreign key to stg_products.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: product_id

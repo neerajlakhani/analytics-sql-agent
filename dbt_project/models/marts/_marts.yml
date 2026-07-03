@@ -1,0 +1,107 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: >
+      One row per customer. The analyst-facing customer dimension, with a
+      pre-joined full name and computed tenure.
+    columns:
+      - name: customer_id
+        description: Primary key of the customer.
+        tests: [not_null, unique]
+      - name: customer_name
+        description: Customer's full name (first + last).
+      - name: email
+        description: Customer's email address.
+      - name: country
+        description: Customer's country of residence.
+      - name: signup_date
+        description: Date the customer created their account.
+      - name: plan_tier
+        description: Subscription tier (free, starter, pro, enterprise).
+      - name: customer_tenure_days
+        description: Number of days since the customer signed up, as of today.
+
+  - name: dim_products
+    description: One row per product in the catalog.
+    columns:
+      - name: product_id
+        description: Primary key of the product.
+        tests: [not_null, unique]
+      - name: product_name
+        description: Display name of the product.
+      - name: category
+        description: Product category (Electronics, Books, etc).
+      - name: unit_price
+        description: Current list price of the product, in USD.
+      - name: is_active
+        description: Whether the product is currently sellable.
+
+  - name: fct_orders
+    description: >
+      One row per order (order grain). Includes denormalized customer
+      country/plan_tier for convenient filtering, and revenue/item_count
+      aggregated up from fct_order_items.
+    columns:
+      - name: order_id
+        description: Primary key of the order.
+        tests: [not_null, unique]
+      - name: customer_id
+        description: Foreign key to dim_customers.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: customer_country
+        description: Country of the customer who placed the order (denormalized from dim_customers).
+      - name: customer_plan_tier
+        description: Subscription tier of the customer who placed the order (denormalized from dim_customers).
+      - name: order_date
+        description: Date the order was placed.
+        tests: [not_null]
+      - name: status
+        description: Order lifecycle status (completed, refunded, cancelled).
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['completed', 'refunded', 'cancelled']
+      - name: order_channel
+        description: Channel the order was placed through (web, mobile_app, marketplace).
+      - name: revenue
+        description: Total revenue for this order, in USD (sum of line_total across its order items).
+      - name: item_count
+        description: Total quantity of items across all lines in this order.
+
+  - name: fct_order_items
+    description: >
+      One row per order line item (order_item grain), the most granular
+      fact table. Use this for product-level analysis; use fct_orders for
+      order-level analysis.
+    columns:
+      - name: order_item_id
+        description: Primary key of the order line item.
+        tests: [not_null, unique]
+      - name: order_id
+        description: Foreign key to fct_orders.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+      - name: product_id
+        description: Foreign key to dim_products.
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+      - name: quantity
+        description: Number of units of the product purchased in this line item.
+      - name: unit_price_at_purchase
+        description: Price per unit at the time of purchase, in USD.
+      - name: line_total
+        description: quantity * unit_price_at_purchase, in USD, at time of purchase.

@@ -1,0 +1,7 @@
+analytics_sql_agent:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "../warehouse/analytics.duckdb"
+      threads: 4
